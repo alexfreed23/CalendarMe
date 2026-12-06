@@ -20,7 +20,7 @@ const state = {
 
 /* --------------------------------- API --------------------------------- */
 async function api(method, url, body) {
-  const opts = { method, headers: {} };
+  const opts = { method, headers: { "X-Calendar-App": "1" } };  // без цього сервер відхиляє зміни
   if (body !== undefined) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);

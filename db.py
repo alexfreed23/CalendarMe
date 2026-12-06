@@ -20,9 +20,11 @@ import sys
 from datetime import datetime
 from contextlib import contextmanager
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Ресурси (templates/static) — поруч із кодом або всередині зібраної програми (PyInstaller)
+RESOURCE_DIR = getattr(sys, "_MEIPASS", CODE_DIR)
 
 
 def _user_data_dir() -> str:
@@ -90,7 +92,7 @@ def log_event(action: str, details: str = ""):
 
 @contextmanager
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
@@ -160,6 +162,14 @@ MIGRATIONS = [
         ALTER TABLE events ADD COLUMN recurrence_weekdays TEXT DEFAULT '';
         ALTER TABLE events ADD COLUMN recurrence_exceptions TEXT DEFAULT '';
     """),
+    (3, "Журнал показаних нагадувань", """
+        CREATE TABLE IF NOT EXISTS reminders_sent (
+            event_id INTEGER NOT NULL,
+            reminder_at TEXT NOT NULL,
+            sent_at TEXT NOT NULL,
+            PRIMARY KEY (event_id, reminder_at)
+        );
+    """),
 ]
 
 
@@ -200,3 +210,74 @@ def _read_schema_version():
 def init_db():
     migrate()
     log_event("SYSTEM_START", f"Застосунок v{APP_VERSION} запущено. База даних: {DB_PATH}")
+
+
+# ---------------------------------------------------------------------------
+# Резервні копії. Через SQLite backup API — коректна копія навіть під час роботи.
+# ---------------------------------------------------------------------------
+BACKUP_DIR = os.path.join(DATA_DIR, "backups")
+
+
+def make_backup(prefix: str = "calendar") -> str:
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    dest = os.path.join(BACKUP_DIR, f"{prefix}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.db")
+    src = sqlite3.connect(DB_PATH, timeout=10)
+    try:
+        dst = sqlite3.connect(dest)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+    log_event("DB_BACKUP", f"Створено резервну копію: {dest}")
+    return dest
+
+
+def auto_backup(keep: int = 30):
+    """Раз на добу при запуску — копія бази; зберігаємо останні `keep` автокопій."""
+    if not os.path.exists(DB_PATH):
+        return
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    today = datetime.now().strftime("%Y-%m-%d")
+    autos = sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith("auto_") and f.endswith(".db"))
+    if any(f.startswith(f"auto_{today}") for f in autos):
+        return
+    make_backup("auto")
+    autos = sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith("auto_") and f.endswith(".db"))
+    for old in autos[:-keep]:
+        try:
+            os.remove(os.path.join(BACKUP_DIR, old))   # лише наші автокопії, ручні не чіпаємо
+        except OSError:
+            pass
+
+
+def validate_backup(path: str) -> int:
+    """Перевіряє, що файл — база календаря. Повертає кількість подій."""
+    conn = sqlite3.connect(f"file:{path.replace(os.sep, '/')}?mode=ro", uri=True)
+    try:
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ValueError("файл пошкоджено")
+        return conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+    except sqlite3.DatabaseError as exc:
+        raise ValueError(f"це не база календаря ({exc})") from None
+    finally:
+        conn.close()
+
+
+def restore_backup_file(path: str) -> str:
+    """Відновлює базу з копії (перед цим зберігає поточний стан). Повертає шлях запобіжної копії."""
+    validate_backup(path)
+    safety = make_backup("before_restore")
+    src = sqlite3.connect(path)
+    try:
+        dst = sqlite3.connect(DB_PATH, timeout=10)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+    migrate()
+    log_event("DB_RESTORE", f"Відновлено з копії: {path}")
+    return safety

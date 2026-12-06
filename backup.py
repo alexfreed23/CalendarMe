@@ -13,20 +13,14 @@ import shutil
 import sys
 from datetime import datetime
 
-from db import DB_PATH, DATA_DIR, log_event
-
-BACKUP_DIR = os.path.join(DATA_DIR, "backups")
+from db import DB_PATH, BACKUP_DIR, log_event, make_backup as _make, restore_backup_file
 
 
 def make_backup():
     if not os.path.exists(DB_PATH):
         print("База даних ще не створена — немає чого копіювати. Спочатку запустіть застосунок.")
         return
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    dest = os.path.join(BACKUP_DIR, f"calendar_{stamp}.db")
-    shutil.copy2(DB_PATH, dest)
-    log_event("DB_BACKUP", f"Створено резервну копію: {dest}")
+    dest = _make()
     print(f"Готово! Резервну копію збережено тут:\n{dest}")
 
 
@@ -51,11 +45,11 @@ def restore_backup():
     except (ValueError, IndexError):
         print("Невірний номер.")
         return
-    if os.path.exists(DB_PATH):
-        safety = os.path.join(BACKUP_DIR, f"before_restore_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.db")
-        shutil.copy2(DB_PATH, safety)
-    shutil.copy2(os.path.join(BACKUP_DIR, chosen), DB_PATH)
-    log_event("DB_RESTORE", f"Відновлено з копії: {chosen}")
+    try:
+        restore_backup_file(os.path.join(BACKUP_DIR, chosen))
+    except ValueError as exc:
+        print(f"Не вдалося відновити: {exc}")
+        return
     print(f"Готово! База даних відновлена з копії {chosen}.")
     print("Перезапустіть застосунок (start.bat), щоб побачити відновлені дані.")
 
