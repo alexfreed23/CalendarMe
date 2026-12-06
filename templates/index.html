@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Календар</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">
+        <span class="brand-dot"></span> Календар
+      </span>
+      <button class="btn ghost" id="btn-today">Сьогодні</button>
+      <div class="nav-arrows">
+        <button class="icon-btn" id="btn-prev" title="Назад">‹</button>
+        <button class="icon-btn" id="btn-next" title="Вперед">›</button>
+      </div>
+      <h1 class="period-label" id="period-label">—</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="view-switch" id="view-switch">
+        <button data-view="year" class="view-btn">Рік</button>
+        <button data-view="month" class="view-btn active">Місяць</button>
+        <button data-view="week" class="view-btn">Тиждень</button>
+        <button data-view="day" class="view-btn">День</button>
+      </div>
+      <button class="btn ghost icon-only" id="btn-people" title="Люди">👤</button>
+      <button class="btn ghost icon-only" id="btn-settings" title="Оформлення">🎨</button>
+      <button class="btn ghost icon-only" id="btn-print" title="Друк">🖨️</button>
+      <div class="dropdown-wrap">
+        <button class="btn ghost icon-only" id="btn-export" title="Експорт">⬇</button>
+        <div class="dropdown-menu" id="export-dropdown">
+          <button type="button" data-fmt="pdf">Експорт у PDF</button>
+          <button type="button" data-fmt="docx">Експорт у Word</button>
+        </div>
+      </div>
+      <button class="btn primary" id="btn-new-event">+ Новий план</button>
+    </div>
+  </header>
+
+  <div class="print-title" id="print-title"></div>
+
+  <main class="view-container" id="view-container">
+    <!-- Рендериться скриптом -->
+  </main>
+</div>
+
+<!-- ===================== Модалка: план ===================== -->
+<div class="modal-backdrop" id="event-modal-backdrop">
+  <div class="modal" id="event-modal">
+    <div class="modal-head">
+      <h2 id="event-modal-title">Новий план</h2>
+      <button class="icon-btn" id="event-modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ev-id">
+
+      <label class="field">
+        <span>Суть плану</span>
+        <input type="text" id="ev-title" placeholder="Наприклад: Дзвінок з клієнтом" maxlength="200">
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Дата</span>
+          <input type="date" id="ev-date">
+        </label>
+        <label class="field">
+          <span>Час (необов'язково)</span>
+          <input type="time" id="ev-time">
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Людина</span>
+          <select id="ev-person">
+            <option value="">— не вказано —</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Колір мітки</span>
+          <input type="color" id="ev-color" value="#3B5BDB">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Теги (через кому)</span>
+        <input type="text" id="ev-tags" placeholder="робота, важливо, зустріч">
+      </label>
+
+      <div class="field">
+        <span>Повторення</span>
+        <select id="ev-repeat">
+          <option value="">Не повторюється</option>
+          <option value="daily">Щодня</option>
+          <option value="weekly">Щотижня</option>
+          <option value="monthly">Щомісяця</option>
+          <option value="yearly">Щороку</option>
+        </select>
+      </div>
+
+      <div class="field-row" id="ev-repeat-details">
+        <label class="field">
+          <span>Кожні</span>
+          <input type="number" id="ev-repeat-interval" min="1" value="1">
+        </label>
+        <div class="field" id="ev-repeat-weekdays-wrap">
+          <span>Дні тижня</span>
+          <div class="weekday-picker" id="ev-repeat-weekdays">
+            <button type="button" data-day="0">Пн</button>
+            <button type="button" data-day="1">Вт</button>
+            <button type="button" data-day="2">Ср</button>
+            <button type="button" data-day="3">Чт</button>
+            <button type="button" data-day="4">Пт</button>
+            <button type="button" data-day="5">Сб</button>
+            <button type="button" data-day="6">Нд</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row" id="ev-repeat-end-wrap">
+        <label class="field">
+          <span>Завершення повторень</span>
+          <select id="ev-repeat-end-type">
+            <option value="never">Ніколи</option>
+            <option value="date">До дати</option>
+            <option value="count">Кількість разів</option>
+          </select>
+        </label>
+        <label class="field" id="ev-repeat-end-date-wrap">
+          <span>До</span>
+          <input type="date" id="ev-repeat-end-date">
+        </label>
+        <label class="field" id="ev-repeat-end-count-wrap">
+          <span>Разів</span>
+          <input type="number" id="ev-repeat-end-count" min="1" value="10">
+        </label>
+      </div>
+
+      <label class="field" id="ev-reminder-wrap">
+        <span>Нагадати</span>
+        <input type="datetime-local" id="ev-reminder">
+      </label>
+      <p class="field-hint" id="ev-reminder-hint">Нагадування недоступне для повторюваних подій.</p>
+
+      <label class="field">
+        <span>Деталі плану</span>
+        <textarea id="ev-description" rows="3" placeholder="Щоб нічого не забути…"></textarea>
+      </label>
+
+      <div class="field">
+        <span>Список речей / підпунктів</span>
+        <ul class="checklist" id="ev-checklist"></ul>
+        <div class="checklist-add">
+          <input type="text" id="ev-checklist-input" placeholder="Додати пункт і натиснути Enter">
+          <button class="btn ghost small" id="ev-checklist-add-btn">Додати</button>
+        </div>
+      </div>
+
+      <label class="field checkbox-field">
+        <input type="checkbox" id="ev-completed">
+        <span>План виконано (закреслити)</span>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="ev-delete">Видалити план</button>
+      <button class="btn danger" id="ev-delete-occurrence">Видалити цей запис</button>
+      <button class="btn danger" id="ev-delete-series">Видалити всю серію</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="ev-cancel">Скасувати</button>
+      <button class="btn primary" id="ev-save">Зберегти</button>
+      <button class="btn primary" id="ev-save-occurrence">Тільки цей запис</button>
+      <button class="btn primary" id="ev-save-series">Всю серію</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Модалка: люди ===================== -->
+<div class="modal-backdrop" id="people-modal-backdrop">
+  <div class="modal" id="people-modal">
+    <div class="modal-head">
+      <h2>Список людей</h2>
+      <button class="icon-btn" id="people-modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <input type="text" id="person-name" placeholder="Ім'я">
+        <input type="text" id="person-contact" placeholder="Контакт (необов'язково)">
+        <button class="btn primary small" id="person-add-btn">Додати</button>
+      </div>
+      <ul class="people-list" id="people-list"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Модалка: оформлення ===================== -->
+<div class="modal-backdrop" id="settings-modal-backdrop">
+  <div class="modal" id="settings-modal">
+    <div class="modal-head">
+      <h2>Оформлення</h2>
+      <button class="icon-btn" id="settings-modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Шрифт інтерфейсу</span>
+        <select id="set-font">
+          <option value="system">Системний (найшвидший)</option>
+          <option value="serif">Класичний (з засічками)</option>
+          <option value="rounded">Заокруглений</option>
+          <option value="mono">Моноширинний</option>
+        </select>
+      </label>
+
+      <div class="field">
+        <span>Кольорова схема</span>
+        <div class="scheme-grid" id="scheme-grid"></div>
+      </div>
+
+      <div class="field">
+        <span>Своя схема</span>
+        <div class="custom-scheme-row">
+          <label class="custom-color"><span>Фон</span><input type="color" id="custom-bg"></label>
+          <label class="custom-color"><span>Текст</span><input type="color" id="custom-ink"></label>
+          <label class="custom-color"><span>Акцент</span><input type="color" id="custom-accent"></label>
+        </div>
+        <button class="btn ghost small" id="apply-custom-scheme" type="button">Застосувати свою схему</button>
+      </div>
+
+      <label class="field">
+        <span>Масштаб тексту</span>
+        <input type="range" id="set-scale" min="90" max="120" step="5" value="100">
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="set-reset">Скинути</button>
+      <div class="spacer"></div>
+      <button class="btn primary" id="set-close-save">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

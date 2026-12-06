@@ -1,0 +1,280 @@
+/* =========================================================================
+   Дизайн-токени. Змінюються користувачем через "Оформлення" (JS перезаписує
+   ці custom properties на :root, тому нічого не треба перезавантажувати).
+   Навмисно НЕ використовуємо зовнішні шрифти чи важкі анімації — застосунок
+   має легко працювати на слабких машинах.
+   ========================================================================= */
+:root{
+  --bg:#F5F4F1;
+  --surface:#FFFFFF;
+  --surface-2:#FBFAF8;
+  --ink:#2B2A28;
+  --muted:#87837B;
+  --line:#E5E2DA;
+  --accent:#3B5BDB;
+  --accent-ink:#FFFFFF;
+  --danger:#C5432B;
+  --radius:10px;
+  --font-system:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  --font-rounded:Verdana,"Trebuchet MS",ui-rounded,sans-serif;
+  --font-mono:"Cascadia Code",Consolas,"Courier New",monospace;
+  --font-main:var(--font-system);
+  --scale:1;
+}
+
+*{box-sizing:border-box;}
+html{font-size:calc(15px * var(--scale));}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-main);
+  -webkit-font-smoothing:antialiased;
+}
+
+button, input, select, textarea{font-family:inherit; font-size:inherit; color:inherit;}
+
+.app{display:flex; flex-direction:column; min-height:100vh;}
+
+/* ---------------------------- Верхня панель ---------------------------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; flex-wrap:wrap;
+  padding:10px 18px;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  position:sticky; top:0; z-index:20;
+}
+.topbar-left, .topbar-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.brand{display:flex; align-items:center; gap:8px; font-weight:700; letter-spacing:.2px; margin-right:6px;}
+.brand-dot{width:10px; height:10px; border-radius:50%; background:var(--accent); display:inline-block;}
+.period-label{font-size:1.05rem; font-weight:600; margin:0 0 0 4px; min-width:160px;}
+.nav-arrows{display:flex; gap:4px;}
+
+.btn{
+  border:1px solid var(--line); background:var(--surface-2); color:var(--ink);
+  padding:7px 14px; border-radius:8px; cursor:pointer; font-weight:600;
+  transition:background .12s ease, border-color .12s ease;
+}
+.btn:hover{border-color:var(--accent);}
+.btn.ghost{background:transparent;}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+.btn.primary:hover{filter:brightness(1.05);}
+.btn.danger{background:transparent; color:var(--danger); border-color:var(--danger);}
+.btn.danger:hover{background:var(--danger); color:#fff;}
+.btn.small{padding:5px 10px; font-size:.85rem;}
+.btn.icon-only{padding:7px 10px;}
+.icon-btn{
+  border:1px solid transparent; background:transparent; cursor:pointer;
+  width:30px; height:30px; border-radius:8px; font-size:1rem; color:var(--muted);
+}
+.icon-btn:hover{background:var(--surface-2); color:var(--ink);}
+
+.view-switch{display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+.view-btn{
+  border:none; background:transparent; padding:7px 12px; cursor:pointer; font-weight:600; color:var(--muted);
+  border-right:1px solid var(--line);
+}
+.view-btn:last-child{border-right:none;}
+.view-btn.active{background:var(--accent); color:var(--accent-ink);}
+
+/* ---------------------------- Контейнер видів --------------------------- */
+.view-container{flex:1; padding:16px 18px 40px; max-width:1400px; width:100%; margin:0 auto;}
+
+/* ---------------------------- Вид: місяць ------------------------------- */
+.month-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+.weekday-head{
+  text-align:center; font-size:.78rem; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.05em; padding-bottom:4px;
+}
+.day-cell{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  min-height:104px; padding:6px; display:flex; flex-direction:column; gap:4px;
+  cursor:pointer; transition:border-color .12s ease;
+}
+.day-cell:hover{border-color:var(--accent);}
+.day-cell.outside{opacity:.42;}
+.day-cell.today{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);}
+.day-num{font-size:.82rem; font-weight:700; color:var(--muted);}
+.day-cell.today .day-num{color:var(--accent);}
+.day-events{display:flex; flex-direction:column; gap:3px; overflow:hidden;}
+.event-chip{
+  font-size:.74rem; padding:2px 6px; border-radius:6px; background:var(--surface-2);
+  border-left:3px solid var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  cursor:grab;
+}
+.event-chip.done{opacity:.5; text-decoration:line-through;}
+.more-chip{font-size:.72rem; color:var(--muted); padding-left:4px;}
+.day-cell.drag-over{background:var(--surface-2); border-color:var(--accent);}
+
+/* ---------------------------- Вид: рік ---------------------------------- */
+.year-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+@media (max-width:900px){.year-grid{grid-template-columns:repeat(2,1fr);}}
+.mini-month{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:10px;}
+.mini-month h3{margin:0 0 8px; font-size:.92rem; text-align:center; cursor:pointer;}
+.mini-month h3:hover{color:var(--accent);}
+.mini-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px;}
+.mini-cell{
+  aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+  font-size:.66rem; border-radius:5px; color:var(--muted); cursor:pointer; position:relative;
+}
+.mini-cell:hover{background:var(--surface-2);}
+.mini-cell.outside{opacity:.25; cursor:default;}
+.mini-cell.today{background:var(--accent); color:var(--accent-ink); font-weight:700;}
+.mini-cell.has-events::after{
+  content:""; position:absolute; bottom:2px; width:4px; height:4px; border-radius:50%; background:var(--accent);
+}
+.mini-cell.today.has-events::after{background:var(--accent-ink);}
+.mini-weekday{font-size:.6rem; text-align:center; color:var(--muted);}
+
+/* ---------------------------- Вид: тиждень ------------------------------ */
+.week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:8px;}
+.week-col{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); min-height:320px; padding:8px; display:flex; flex-direction:column; gap:6px;}
+.week-col.today{border-color:var(--accent);}
+.week-col-head{font-size:.8rem; font-weight:700; text-align:center; color:var(--muted); padding-bottom:4px; border-bottom:1px solid var(--line); cursor:pointer;}
+.week-col.today .week-col-head{color:var(--accent);}
+.week-event{
+  background:var(--surface-2); border-left:3px solid var(--accent); border-radius:6px;
+  padding:5px 7px; font-size:.78rem; cursor:pointer;
+}
+.week-event.done{opacity:.5; text-decoration:line-through;}
+.week-event .t{font-weight:700; display:block; font-size:.7rem; color:var(--muted);}
+.week-add{border:1px dashed var(--line); border-radius:6px; text-align:center; padding:5px; color:var(--muted); cursor:pointer; font-size:.78rem;}
+.week-add:hover{border-color:var(--accent); color:var(--accent);}
+
+/* ---------------------------- Вид: день ---------------------------------- */
+.day-view{max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:10px;}
+.day-view-empty{color:var(--muted); text-align:center; padding:40px 0;}
+.day-event-card{
+  background:var(--surface); border:1px solid var(--line); border-left:5px solid var(--accent);
+  border-radius:var(--radius); padding:12px 14px; cursor:pointer;
+}
+.day-event-card.done{opacity:.55;}
+.day-event-card.done .dev-title{text-decoration:line-through;}
+.dev-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+.dev-title{font-weight:700;}
+.dev-time{color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums;}
+.dev-tags{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+.tag-pill{background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:1px 9px; font-size:.72rem; color:var(--muted);}
+.dev-person{font-size:.8rem; color:var(--muted); margin-top:4px;}
+.dev-checklist-mini{font-size:.78rem; color:var(--muted); margin-top:6px;}
+
+/* ---------------------------- Модалки ------------------------------------ */
+.modal-backdrop{
+  display:none; position:fixed; inset:0; background:rgba(20,18,15,.42);
+  align-items:flex-start; justify-content:center; padding:5vh 16px; z-index:100; overflow-y:auto;
+}
+.modal-backdrop.open{display:flex;}
+.modal{
+  background:var(--surface); border-radius:14px; width:100%; max-width:520px;
+  border:1px solid var(--line); box-shadow:0 12px 40px rgba(0,0,0,.18);
+}
+.modal-head{display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--line);}
+.modal-head h2{margin:0; font-size:1.05rem;}
+.modal-body{padding:16px 18px; display:flex; flex-direction:column; gap:12px; max-height:65vh; overflow-y:auto;}
+.modal-foot{display:flex; align-items:center; gap:8px; padding:14px 18px; border-top:1px solid var(--line);}
+.spacer{flex:1;}
+
+.field{display:flex; flex-direction:column; gap:5px; font-size:.85rem; color:var(--muted); font-weight:600;}
+.field input, .field select, .field textarea{
+  font-weight:400; color:var(--ink); background:var(--surface-2); border:1px solid var(--line);
+  border-radius:8px; padding:8px 10px;
+}
+.field input[type=color]{padding:2px; height:36px; cursor:pointer;}
+.field-row{display:flex; gap:10px;}
+.field-row .field{flex:1;}
+.checkbox-field{flex-direction:row; align-items:center; gap:8px;}
+.checkbox-field input{width:auto;}
+
+.field-hint{margin:-6px 0 0; font-size:.76rem; color:var(--muted);}
+
+.weekday-picker{display:flex; gap:4px; flex-wrap:wrap;}
+.weekday-picker button{
+  border:1px solid var(--line); background:var(--surface-2); color:var(--muted);
+  border-radius:6px; width:34px; height:30px; cursor:pointer; font-size:.75rem; font-weight:700;
+}
+.weekday-picker button.active{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+
+.modal-foot{flex-wrap:wrap;}
+
+.checklist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px;}
+.checklist li{display:flex; align-items:center; gap:8px; background:var(--surface-2); border:1px solid var(--line); border-radius:7px; padding:6px 8px;}
+.checklist li.checked span{text-decoration:line-through; color:var(--muted);}
+.checklist li span{flex:1; font-size:.88rem;}
+.checklist li button{border:none; background:transparent; color:var(--muted); cursor:pointer; font-size:.9rem;}
+.checklist li button:hover{color:var(--danger);}
+.checklist-add{display:flex; gap:6px;}
+.checklist-add input{flex:1; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:8px 10px;}
+
+.people-list{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px;}
+.people-list li{display:flex; justify-content:space-between; align-items:center; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font-size:.88rem;}
+.people-list li button{border:none; background:transparent; color:var(--muted); cursor:pointer;}
+.people-list li button:hover{color:var(--danger);}
+
+/* Модалка людей — трохи ширша, щоб контакти було зручніше вводити */
+#people-modal{max-width:620px;}
+
+/* ---------------------------- Кольорові схеми --------------------------- */
+.scheme-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+.scheme-swatch{
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  border:2px solid var(--line); border-radius:10px; padding:8px 4px;
+  background:var(--surface-2); cursor:pointer; font-size:.7rem; color:var(--muted);
+  font-weight:600; text-align:center;
+}
+.scheme-swatch:hover{border-color:var(--accent);}
+.scheme-swatch.active{border-color:var(--accent); color:var(--ink); box-shadow:0 0 0 1px var(--accent) inset;}
+.scheme-dot{
+  width:28px; height:28px; border-radius:50%;
+  box-shadow:0 0 0 3px var(--surface), 0 0 0 4px var(--line);
+}
+.custom-scheme-row{display:flex; gap:14px; margin-top:2px;}
+.custom-color{display:flex; flex-direction:column; align-items:center; gap:4px; font-size:.74rem; color:var(--muted); font-weight:600;}
+.custom-color input[type=color]{width:40px; height:34px; padding:2px; cursor:pointer; border:1px solid var(--line); border-radius:8px; background:var(--surface-2);}
+
+/* ---------------------------- Дропдаун (експорт) ------------------------ */
+.dropdown-wrap{position:relative;}
+.dropdown-menu{
+  display:none; position:absolute; right:0; top:calc(100% + 6px);
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.15); padding:6px; min-width:170px; z-index:50;
+}
+.dropdown-menu.open{display:block;}
+.dropdown-menu button{
+  display:block; width:100%; text-align:left; background:transparent; border:none;
+  padding:8px 10px; border-radius:7px; cursor:pointer; font-size:.86rem; color:var(--ink);
+}
+.dropdown-menu button:hover{background:var(--surface-2);}
+
+.toast{
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--ink); color:var(--bg); padding:9px 16px; border-radius:8px; font-size:.85rem;
+  opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:200;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+@media (max-width:720px){
+  .month-grid{gap:4px;}
+  .day-cell{min-height:70px;}
+  .year-grid{grid-template-columns:1fr 1fr;}
+  .week-grid{grid-template-columns:1fr; }
+  .period-label{min-width:auto;}
+}
+
+/* ---------------------------- Друк --------------------------------------- */
+.print-title{display:none;}
+@media print{
+  .topbar, .modal-backdrop, .toast, .dropdown-menu{display:none !important;}
+  body{background:#fff; color:#000;}
+  .view-container{padding:0; max-width:100%; margin:0;}
+  .print-title{display:block; font-size:1.35rem; font-weight:700; margin:0 0 14px; color:#000;}
+  .day-cell, .week-col, .mini-month, .day-event-card{
+    break-inside:avoid;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .event-chip, .week-event, .tag-pill{
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .year-grid{grid-template-columns:repeat(3,1fr);}
+}
