@@ -29,7 +29,11 @@ RESOURCE_DIR = getattr(sys, "_MEIPASS", CODE_DIR)
 
 def _user_data_dir() -> str:
     """Стандартна папка для даних користувача — не залежить від того,
-    куди розпаковано/переміщено код застосунку."""
+    куди розпаковано/переміщено код застосунку. Для тестів — змінна CALENDAR_DATA_DIR."""
+    env = os.environ.get("CALENDAR_DATA_DIR")
+    if env:
+        os.makedirs(env, exist_ok=True)
+        return env
     if sys.platform.startswith("win"):
         base = os.environ.get("APPDATA") or os.path.expanduser("~")
     elif sys.platform == "darwin":

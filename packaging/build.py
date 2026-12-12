@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 VENV = ROOT / ".venv-build"
 PY = VENV / "Scripts" / "python.exe"
-DEPS = ["-r", str(ROOT / "requirements.txt"), "pyinstaller>=6.10"]
+DEPS = ["-r", str(ROOT / "requirements.txt"), "pyinstaller>=6.10", "pytest"]
 
 
 def run(cmd):
@@ -41,6 +41,7 @@ def main():
         run([sys.executable, "-m", "venv", VENV])
     run([PY, "-m", "pip", "install", "-q", "--upgrade", "pip"])
     run([PY, "-m", "pip", "install", "-q", *DEPS])
+    run([PY, "-m", "pytest", "-q", ROOT / "tests"])  # не збираємо, якщо тести не пройшли
     run([PY, "-m", "PyInstaller", HERE / f"{APP}.spec", "--noconfirm", "--clean",
          "--distpath", ROOT / "dist", "--workpath", ROOT / "build"])
     print("exe:", ROOT / "dist" / APP / f"{APP}.exe")
