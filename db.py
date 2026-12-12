@@ -20,7 +20,7 @@ import sys
 from datetime import datetime
 from contextlib import contextmanager
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Ресурси (templates/static) — поруч із кодом або всередині зібраної програми (PyInstaller)

@@ -1,6 +1,6 @@
 ﻿; Інсталятор «Календар» (Inno Setup 6/7). Збирається через build.py.
 #define AppName "Календар"
-#define AppVersion "1.2.0"
+#define AppVersion "1.2.1"
 #define AppExe "Calendar.exe"
 #define AppPublisher "Oleksii Horbachevskyi"
 
